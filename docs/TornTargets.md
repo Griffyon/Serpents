@@ -16,7 +16,7 @@ Logging in:
 
 Menu: **Back to Torn** at the top (opens `www.torn.com` in the same frame), **Travel**, your name, **Settings** (⚙), **Log out**.
 
-Desktop and phone: on screens up to 760 px wide the menu is hidden behind the ☰ button at the top left of the logo bar. It slides in from the left; tap ✕, the shaded page or Escape to close it, and choosing a page closes it too. Wide tables scroll sideways inside their box, and less important columns (cost, flight, market, bazaar) are hidden.
+Desktop and phone: on screens up to 760 px wide the menu is hidden behind the ☰ button at the top left of the logo bar. It slides in from the left; tap ✕, the shaded page or Escape to close it, and choosing a page closes it too. On the travel page the tables switch to two rows per record so nothing runs off the screen: **Monitored items** shows country, stock and profit, with cost, flight time and the restocks on a full-width row below; **Add a monitor** shows item, country and the add buttons (country code, for example "+ MEX", and "+ any"), with stock, cost and profit below (market and bazaar columns only on desktop). Rotating the phone past 760 px switches the layout at once.
 
 ### Settings page (`#settings`, `assets/settings.js`)
 - **Show times in** TCT (Torn City Time = UTC) or **my local time** (the browser's time zone). With local time, every time on the site is converted and no TCT time is shown. The page shows the current time and your time zone as a check.

@@ -13,6 +13,11 @@ PAGES.travel = (() => {
 
   const now = () => Math.floor(Date.now() / 1000) + clockOffset;   // server time (Unix s)
 
+  // phone layout (same breakpoint as site.css): the tables are rendered as two rows per record instead of wide columns
+  const SMALL = window.matchMedia('(max-width: 760px)');
+  const narrow = () => SMALL.matches;
+  function onWidth() { if (monitor) renderMonitor(); if (items) renderItems(); }
+
   // ---------- page frame ----------
   function mount(el) {
     root = el;
@@ -60,6 +65,7 @@ PAGES.travel = (() => {
     root.querySelector('#tv-monitor').onclick = onMonitorClick;
     root.querySelector('#tv-items').onclick = onItemsClick;
     document.addEventListener('visibilitychange', onVisibility);
+    SMALL.addEventListener('change', onWidth);
 
     loadMonitor();
     loadItems();
@@ -71,6 +77,7 @@ PAGES.travel = (() => {
   function unmount() {
     clearInterval(monitorTimer); clearInterval(itemsTimer); clearInterval(tickTimer);
     document.removeEventListener('visibilitychange', onVisibility);
+    SMALL.removeEventListener('change', onWidth);
     root = null; monitor = null; items = null;
   }
 
@@ -166,28 +173,37 @@ PAGES.travel = (() => {
       return;
     }
     const basis = m.options.profitBasis === 'Bazaar' ? 'bazaar' : 'market';
+    const small = narrow();
+    const cols = small ? 3 : 6;
     const rows = [];
     for (const w of m.watches) {
       const where = w.country ? esc(w.shops[0]?.countryName || w.country) : 'any country';
       const prices = [`market ${fmt.money(w.marketPrice)}`, `bazaar ${w.bazaarPrice != null ? fmt.money(w.bazaarPrice) : '–'}`].join(' · ');
       const rule = `min ${fmt.num(w.minQuantity)}` + (w.minProfit != null ? ` · profit ≥ ${fmt.money(w.minProfit)}` : '');
-      rows.push(`<tr class="group"><td colspan="6">
-          ${esc(w.itemName)} <span class="muted" style="font-weight:normal">· ${where} · ${rule} · ${prices} · restock delay ${Math.round(w.delayMinutes)}m (${esc(w.delaySource)})</span>
-          <button class="btn red small" style="float:right" data-remove="${w.id}" title="Stop monitoring">Remove</button></td></tr>`);
-      if (w.shops.length === 0) rows.push('<tr><td colspan="6" class="muted">No foreign shop sells this item right now.</td></tr>');
-      for (const s of w.shops) rows.push(shopRow(s, t));
+      rows.push(`<tr class="group"><td colspan="${cols}">
+          <button class="btn red small" style="float:right;margin-left:8px" data-remove="${w.id}" title="Stop monitoring">Remove</button>
+          ${esc(w.itemName)} <span class="muted" style="font-weight:normal">· ${where} · ${rule} · ${prices} · restock delay ${Math.round(w.delayMinutes)}m (${esc(w.delaySource)})</span></td></tr>`);
+      if (w.shops.length === 0) rows.push(`<tr><td colspan="${cols}" class="muted">No foreign shop sells this item right now.</td></tr>`);
+      for (const s of w.shops) rows.push(shopRow(s, t, small));
     }
-    $('#tv-monitor').innerHTML = `<table class="grid">
-      <thead><tr><th>Country</th><th class="num">Stock</th><th class="num opt">Cost</th><th class="num">Profit (${basis})</th>
-      <th class="num opt">Flight</th><th>Next restock${m.options.restockCount > 1 ? 's' : ''} · when to leave</th></tr></thead>
-      <tbody>${rows.join('')}</tbody></table>`;
+    const nextHead = `Next restock${m.options.restockCount > 1 ? 's' : ''} · when to leave`;
+    // phone: country, stock and profit on one row, the restocks on a full-width row below (see shopRow)
+    $('#tv-monitor').innerHTML = small
+      ? `<table class="grid stacked">
+          <thead><tr><th>Country</th><th class="num">Stock</th><th class="num">Profit (${basis})</th></tr></thead>
+          <tbody>${rows.join('')}</tbody></table>`
+      : `<table class="grid">
+          <thead><tr><th>Country</th><th class="num">Stock</th><th class="num">Cost</th><th class="num">Profit (${basis})</th>
+          <th class="num">Flight</th><th>${nextHead}</th></tr></thead>
+          <tbody>${rows.join('')}</tbody></table>`;
   }
 
-  function shopRow(s, t) {
+  /** One country of a watch: one row on desktop; on a phone (<paramref small>) a main row plus a full-width restock row. */
+  function shopRow(s, t, small) {
     const st = monitor.status;
     const heading = st.phase === 'Outbound' && st.country === s.country;
     const country = esc(s.countryName) + (heading ? ' <span class="pill warn" title="You are flying here">✈ you</span>' : '');
-    if (!s.hasData) return `<tr><td>${country}</td><td colspan="5" class="muted">No stock data.</td></tr>`;
+    if (!s.hasData) return `<tr><td>${country}</td><td colspan="${small ? 2 : 5}" class="muted">No stock data.</td></tr>`;
 
     const stock = s.quantity > 0 ? `<span class="good">${fmt.num(s.quantity)}</span>` : '<span class="bad">0</span>';
     const profit = s.profit == null ? '<span class="muted">–</span>' : `<span class="${s.profit >= 0 ? 'money' : 'bad'}">${fmt.money(s.profit)}</span>`;
@@ -205,8 +221,11 @@ PAGES.travel = (() => {
       if (s.confidence != null) next += `<div class="muted" style="font-size:11px">confidence ${Math.round(s.confidence * 100)}%` +
         (s.missedCycles ? ` · ${s.missedCycles} restock${s.missedCycles > 1 ? 's' : ''} missed` : '') + (s.freshData ? ' · data is fresh, may need calibration' : '') + '</div>';
     }
-    return `<tr><td>${country}${age}</td><td class="num">${stock}</td><td class="num opt">${fmt.money(s.cost)}</td><td class="num">${profit}</td>
-      <td class="num opt">${fmt.dur(s.flightSeconds)}</td><td>${next}</td></tr>`;
+    if (small)
+      return `<tr class="main"><td>${country}${age}</td><td class="num">${stock}</td><td class="num">${profit}</td></tr>
+        <tr class="detail"><td colspan="3"><div class="muted" style="font-size:12px">cost ${fmt.money(s.cost)} · flight ${fmt.dur(s.flightSeconds)}</div>${next}</td></tr>`;
+    return `<tr><td>${country}${age}</td><td class="num">${stock}</td><td class="num">${fmt.money(s.cost)}</td><td class="num">${profit}</td>
+      <td class="num">${fmt.dur(s.flightSeconds)}</td><td>${next}</td></tr>`;
   }
 
   /** One restock: when (TCT or local, relative, +/- spread) and when to leave to land at the start of its window. */
@@ -240,21 +259,30 @@ PAGES.travel = (() => {
     if (list.length === 0) { $('#tv-items').innerHTML = '<div class="empty">No item matches.</div>'; return; }
     const basis = items.profitBasis === 'Bazaar' ? 'bazaar' : 'market';
     const can = items.travelEnabled;
+    const small = narrow();
     const rows = list.map(i => {
       const profit = i.profit == null ? '<span class="muted">–</span>' : `<span class="${i.profit >= 0 ? 'money' : 'bad'}">${fmt.money(i.profit)}</span>`;
+      const stock = i.quantity > 0 ? fmt.num(i.quantity) : '<span class="bad">0</span>';
       const action = i.watchId
         ? `<span class="pill good">monitored #${i.watchId}</span>`
-        : `<button class="btn green small" data-add="${i.itemId}" data-country="${i.country}" ${can ? '' : 'disabled'} title="Monitor in ${esc(i.countryName)}">+ ${esc(i.countryName)}</button>
+        : `<button class="btn green small" data-add="${i.itemId}" data-country="${i.country}" ${can ? '' : 'disabled'} title="Monitor in ${esc(i.countryName)}">+ ${esc(small ? i.country.toUpperCase() : i.countryName)}</button>
            <button class="btn small" data-add="${i.itemId}" data-country="any" ${can ? '' : 'disabled'} title="Monitor in every country that sells it">+ any</button>`;
+      // phone: item, country and the buttons on one row; stock, cost and profit on the row below
+      if (small)
+        return `<tr class="main"><td><b>${esc(i.itemName)}</b></td><td>${esc(i.countryName)}</td><td class="actions">${action}</td></tr>
+          <tr class="detail"><td colspan="3"><span class="kv">stock <b>${stock}</b></span><span class="kv">cost <b>${fmt.money(i.cost)}</b></span><span class="kv">profit <b>${profit}</b></span></td></tr>`;
       return `<tr><td>${esc(i.itemName)}</td><td>${esc(i.countryName)}</td>
-        <td class="num">${i.quantity > 0 ? fmt.num(i.quantity) : '<span class="bad">0</span>'}</td><td class="num">${fmt.money(i.cost)}</td>
-        <td class="num opt">${fmt.money(i.marketPrice)}</td><td class="num opt">${i.bazaarPrice != null ? fmt.money(i.bazaarPrice) : '–'}</td>
+        <td class="num">${stock}</td><td class="num">${fmt.money(i.cost)}</td>
+        <td class="num">${fmt.money(i.marketPrice)}</td><td class="num">${i.bazaarPrice != null ? fmt.money(i.bazaarPrice) : '–'}</td>
         <td class="num">${profit}</td><td style="white-space:nowrap">${action}</td></tr>`;
     });
-    $('#tv-items').innerHTML = `<table class="grid"><thead><tr><th>Item</th><th>Country</th><th class="num">Stock</th><th class="num">Cost</th>
-      <th class="num opt">Market</th><th class="num opt" title="Lowest bazaar price, when known">Bazaar</th><th class="num">Profit (${basis})</th><th></th></tr></thead>
+    const head = small
+      ? `<tr><th>Item</th><th>Country</th><th></th></tr>`
+      : `<tr><th>Item</th><th>Country</th><th class="num">Stock</th><th class="num">Cost</th>
+         <th class="num">Market</th><th class="num" title="Lowest bazaar price, when known">Bazaar</th><th class="num">Profit (${basis})</th><th></th></tr>`;
+    $('#tv-items').innerHTML = `<table class="grid${small ? ' stacked' : ''}"><thead>${head}</thead>
       <tbody>${rows.join('')}</tbody></table>
-      <div class="hint" style="padding:6px 10px">${list.length} of ${items.items.length} shop items. Bazaar prices show once someone monitors the item.</div>`;
+      <div class="hint" style="padding:6px 10px">${list.length} of ${items.items.length} shop items${small ? ` · profit from ${basis} price` : ''}. Bazaar prices show once someone monitors the item.</div>`;
   }
 
   async function onItemsClick(ev) {

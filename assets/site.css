@@ -93,6 +93,15 @@ table.grid td { padding: 6px 8px; border-bottom: 1px solid #111; vertical-align:
 table.grid tbody tr:nth-child(even) td { background: var(--panel-alt) }
 table.grid tbody tr:hover td { background: var(--row-hover) }
 table.grid .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums }
+/* phone layout: two rows per record (tr.main + tr.detail), so zebra striping per row would split a record; a line between records instead */
+table.grid.stacked tbody tr td { background: none }
+table.grid.stacked tbody tr:hover td { background: none }
+table.grid.stacked tr.main td { border-bottom: 0; padding-bottom: 2px }
+table.grid.stacked tr.detail td { border-bottom: 1px solid #2c2c2c; padding-top: 0 }
+table.grid.stacked td.actions { text-align: right; white-space: nowrap }
+table.grid.stacked td.actions .btn + .btn { margin-left: 4px }
+table.grid.stacked .kv { display: inline-block; margin-right: 14px; color: var(--muted); font-size: 12px }
+table.grid.stacked .kv b { color: var(--text); font-weight: normal }
 table.grid tr.group td { background: #242424 !important; color: #fff; font-weight: bold; border-top: 1px solid var(--line-dark) }
 
 /* ---------- text colours ---------- */

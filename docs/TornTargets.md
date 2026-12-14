@@ -1,6 +1,47 @@
 # TornTargets – user guide
 
-TornTargets is a single web page (`TornTargets/index.html`) that lists the members of a Torn faction with their Fair Fight (FF) value, activity and hospital time. It runs entirely in your browser and has no backend.
+## Member site (new, `login.html` + `index.html`)
+The site is being restyled from scratch (2026-12-14). It is a Torn-like page in a darker tone: the faction logo is the whole top bar, a menu on the left, boxed content on the right. It talks to TornBot (`/web/*` endpoints, see `TornBot/Docs/TornBot.md` "Website"), so it needs a TornBot version with those endpoints.
+
+Files:
+- `login.html`: the login page. No tool is shown before logging in: `index.html` sends you here when you have no session, and every 401 from the server does the same.
+- `index.html`: the shell (logo bar, menu, content). Pages are `#name` routes; only `#travel` exists now.
+- `assets/site.css` (all styling; colours are variables at the top), `assets/api.js` (server address, logo URL, session token, formatting), `assets/travel.js` (the travel page).
+- `old/`: the previous `index.html` (faction list) and a copy of `verify.html`, kept for reference. `verify.html` itself stays at the root because the bot's `/verify` link points to it; `war.html` is unchanged.
+
+Logging in:
+- Enter your Torn API key and your FFScouter key (both 16 letters/digits) and click **Log in**. The server checks both keys.
+- Your Torn account must already be linked to Discord with **/verify** in your faction's Discord server; otherwise the login is refused with that message.
+- The valid keys replace the keys the bot has stored for you. The session lasts 7 days; the token is kept in local storage (`tt-web-token`). **Log out** in the menu ends it on the server.
+
+Menu: **Back to Torn** at the top (opens `www.torn.com` in the same frame), **Travel**, your name, **Settings** (⚙), **Log out**.
+
+Desktop and phone: on screens up to 760 px wide the menu is hidden behind the ☰ button at the top left of the logo bar. It slides in from the left; tap ✕, the shaded page or Escape to close it, and choosing a page closes it too. Wide tables scroll sideways inside their box, and less important columns (cost, flight, market, bazaar) are hidden.
+
+### Settings page (`#settings`, `assets/settings.js`)
+- **Show times in** TCT (Torn City Time = UTC) or **my local time** (the browser's time zone). With local time, every time on the site is converted and no TCT time is shown. The page shows the current time and your time zone as a check.
+- **Preferred flight method**: the same setting as "Travel method" on the travel page (changing one changes the other).
+- Saved on the server per user (`PUT /web/options`), so the settings follow you between PC and phone.
+
+Logo: the URL is `LOGO_URL` at the top of `assets/api.js`.
+
+Server address: `API` in `assets/api.js` (the QNAP). For local testing set `localStorage.setItem('tt-api', 'http://localhost:5196')` in the browser console; remove it to go back.
+
+### Travel page
+- **Your travel**: where you are (in Torn, abroad, flying to X with landing time). Options, saved on the server per user:
+  - **Travel method** (Standard airline, Airstrip, WLT, Business class): only used to compute flight times on this page.
+  - **Show next N restocks** (1 to 4): for sold-out shops, the next N expected restocks, so you can plan a long flight.
+  - **Profit per item from** market price or lowest bazaar price (Weav3r). Profit = that price - shop cost.
+- **Monitored items** (refreshed every 5 s while the tab is visible): per watch the item, rule, market and bazaar price and restock delay, then one row per country (every selling country for an "any country" watch): stock, cost, profit, flight time and, when sold out, the next restocks with "leave at HH:MM TCT" (expected window start minus your flight time), "leave now" or "too late". A **P** marks a time from Prometheus (later ones add the item's delay). **Remove** stops the watch.
+- **Add a monitor**: every item in every foreign shop, searchable by name and filterable by country and "in stock only". **+ Country** monitors it in that country, **+ any** in every country. The "alert from N in stock, profit at least $X" fields apply to the new monitor (the alert profit uses the market price, as in Discord). Monitors are the same as Discord's `/watch` (max 25, alerts in the Discord monitor DM) and need the `travel` feature on in your faction's server. The list refreshes every 60 s; bazaar prices show only for items someone monitors (Weav3r is polled sparingly).
+- Times are TCT or local time, as chosen on the settings page.
+
+Not verified: the site against a real TornBot (checked only against a local mock of the API, at desktop width and in a 390 px wide frame).
+
+---
+
+## Old faction page (`old/index.html`)
+The sections below describe the old single page, now kept in `old/`. It lists the members of a Torn faction with their Fair Fight (FF) value, activity and hospital time. It runs entirely in your browser and has no backend.
 
 ## What you need
 - A Torn API key. A public-level key is enough; a limited or full key also works.

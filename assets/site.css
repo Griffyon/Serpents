@@ -1,0 +1,152 @@
+/* Torn Targets member site: a Torn-like layout (logo bar, left menu, boxed content) in a darker tone.
+   Own styling, no Torn assets. Colours are variables so the tone can be tuned in one place. */
+:root {
+  --page: #0c0c0c;          /* behind everything */
+  --frame: #141414;         /* the centred site column */
+  --panel: #1b1b1b;         /* box bodies */
+  --panel-alt: #202020;     /* zebra rows */
+  --row-hover: #262626;
+  --line: #2b2b2b;
+  --line-dark: #050505;
+  --title-top: #3a3a3a;     /* box title bar gradient */
+  --title-bottom: #1f1f1f;
+  --menu: #171717;
+  --menu-hover: #222;
+  --menu-active: #2c2c2c;
+  --text: #d7d7d7;
+  --muted: #8a8a8a;
+  --link: #8fb5e0;
+  --green: #8dbb2c;         /* money / good */
+  --orange: #e0a23a;
+  --red: #d9534f;
+  --blue: #5fa3e0;
+  --input: #0f0f0f;
+  --radius: 5px;
+  --menu-width: 180px;
+}
+
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html, body { margin: 0; background: var(--page); color: var(--text) }
+body { font: 13px/1.45 Arial, Helvetica, sans-serif }
+a { color: var(--link); text-decoration: none }
+a:hover { text-decoration: underline }
+
+/* ---------- site column ---------- */
+.site { max-width: 1100px; margin: 0 auto; background: var(--frame); min-height: 100vh; box-shadow: 0 0 0 1px var(--line-dark) }
+
+/* logo bar: the faction logo is the whole top bar */
+.logo-bar { background: #000; border-bottom: 1px solid var(--line); text-align: center; line-height: 0 }
+.logo-bar img { display: block; margin: 0 auto; max-width: 100%; max-height: 160px; height: auto }
+
+.layout { display: flex; align-items: flex-start; gap: 10px; padding: 10px }
+.content { flex: 1; min-width: 0 }
+
+/* ---------- left menu ---------- */
+.menu { width: var(--menu-width); flex: none; background: var(--menu); border: 1px solid var(--line-dark); border-radius: var(--radius); overflow: hidden }
+.menu .back { display: flex; align-items: center; gap: 8px; padding: 10px 10px; font-weight: bold; color: #fff;
+              background: linear-gradient(#4a5a2a, #2d3819); border-bottom: 1px solid var(--line-dark) }
+.menu .back:hover { background: linear-gradient(#566a30, #36441e); text-decoration: none }
+.menu h3 { margin: 0; padding: 6px 10px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted);
+           background: linear-gradient(var(--title-top), var(--title-bottom)); border-top: 1px solid var(--line-dark); border-bottom: 1px solid var(--line-dark) }
+.menu a.item, .menu .item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; color: var(--text); border-bottom: 1px solid #101010; cursor: pointer;
+                            background: none; border-left: 0; border-right: 0; border-top: 0; width: 100%; font: inherit; text-align: left }
+.menu a.item:hover, .menu button.item:hover { background: var(--menu-hover); text-decoration: none }
+.menu a.item.active { background: var(--menu-active); color: #fff; box-shadow: inset 3px 0 0 var(--green) }
+.menu .icon { width: 18px; text-align: center; flex: none }
+.menu .user { padding: 8px 10px; color: var(--muted); font-size: 12px; border-bottom: 1px solid #101010 }
+.menu .user b { color: var(--text) }
+
+/* ---------- boxes ---------- */
+.box { background: var(--panel); border: 1px solid var(--line-dark); border-radius: var(--radius); margin-bottom: 10px; overflow: hidden }
+.box > .title { display: flex; align-items: center; gap: 10px; padding: 7px 10px; font-weight: bold; color: #fff;
+                background: linear-gradient(var(--title-top), var(--title-bottom)); border-bottom: 1px solid var(--line-dark) }
+.box > .title .right { margin-left: auto; font-weight: normal; font-size: 12px; color: var(--muted) }
+.box > .body { padding: 10px }
+.box > .body.flush { padding: 0 }
+.page-title { font-size: 18px; color: #fff; margin: 2px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line) }
+
+/* ---------- forms ---------- */
+input, select, button { font: inherit; color: var(--text) }
+input[type=text], input[type=password], input[type=number], select {
+  background: var(--input); border: 1px solid #333; border-radius: 3px; padding: 5px 7px; min-height: 28px }
+input:focus, select:focus { outline: none; border-color: var(--blue) }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 10px; min-height: 26px; cursor: pointer; white-space: nowrap;
+       color: #eee; border: 1px solid #000; border-radius: 3px; background: linear-gradient(#4b4b4b, #2a2a2a); font-weight: bold; font-size: 12px }
+.btn:hover:not(:disabled) { background: linear-gradient(#5a5a5a, #333); text-decoration: none }
+.btn:disabled { opacity: .45; cursor: default }
+.btn.green { background: linear-gradient(#7aa526, #4e6b17) }
+.btn.green:hover:not(:disabled) { background: linear-gradient(#88b82b, #5a7b1b) }
+.btn.red { background: linear-gradient(#a8453f, #6e2723) }
+.btn.small { padding: 2px 7px; min-height: 22px; font-size: 11px }
+label.inline { display: inline-flex; align-items: center; gap: 6px }
+.field { margin-bottom: 12px }
+.field > label { display: block; font-weight: bold; margin-bottom: 4px }
+.hint { color: var(--muted); font-size: 12px; margin-top: 3px }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 10px; border-bottom: 1px solid var(--line); background: #171717 }
+
+/* ---------- tables ---------- */
+table.grid { width: 100%; border-collapse: collapse }
+table.grid th { text-align: left; font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: bold; padding: 6px 8px;
+                background: #161616; border-bottom: 1px solid var(--line-dark); white-space: nowrap }
+table.grid td { padding: 6px 8px; border-bottom: 1px solid #111; vertical-align: top }
+table.grid tbody tr:nth-child(even) td { background: var(--panel-alt) }
+table.grid tbody tr:hover td { background: var(--row-hover) }
+table.grid .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums }
+table.grid tr.group td { background: #242424 !important; color: #fff; font-weight: bold; border-top: 1px solid var(--line-dark) }
+
+/* ---------- text colours ---------- */
+.muted { color: var(--muted) }
+.money { color: var(--green) }
+.good { color: var(--green) }
+.warn { color: var(--orange) }
+.bad { color: var(--red) }
+.pill { display: inline-block; padding: 0 6px; border-radius: 9px; font-size: 11px; font-weight: bold; line-height: 17px; background: #2a2a2a; color: var(--text) }
+.pill.good { background: #2f4211; color: #b7e05a }
+.pill.bad { background: #4a1f1d; color: #f19a96 }
+.pill.warn { background: #4a3812; color: #f0c56e }
+.msg { padding: 8px 10px; border-radius: 3px; margin: 8px 0; background: #222; border-left: 3px solid var(--muted) }
+.msg.err { border-left-color: var(--red); color: #f3b4b1 }
+.msg.ok { border-left-color: var(--green) }
+.empty { padding: 14px 10px; color: var(--muted); text-align: center }
+
+/* ---------- login page ---------- */
+.login { max-width: 520px; margin: 30px auto; padding: 0 10px }
+
+/* ---------- top bar with the (small-screen) menu button ---------- */
+.top { position: relative }
+.menu-toggle { display: none }
+.menu-shade { display: none }
+
+/* ---------- small screens: the menu slides in from the left behind the button at the top left ---------- */
+@media (max-width: 760px) {
+  body { font-size: 14px }
+  .logo-bar img { max-height: 90px }
+  .layout { display: block; padding: 6px }
+  .content { width: 100% }
+
+  .menu-toggle { display: flex; flex-direction: column; justify-content: center; gap: 4px; position: absolute; left: 8px; top: 50%;
+                 transform: translateY(-50%); z-index: 30; width: 40px; height: 40px; padding: 0 9px; cursor: pointer;
+                 background: rgba(20, 20, 20, .85); border: 1px solid #3a3a3a; border-radius: 4px }
+  .menu-toggle span { display: block; height: 2px; background: #ddd; border-radius: 1px; transition: transform .2s, opacity .2s }
+  body.menu-open .menu-toggle { position: fixed; top: 8px; transform: none }
+  body.menu-open .menu-toggle span:nth-child(1) { transform: translateY(6px) rotate(45deg) }
+  body.menu-open .menu-toggle span:nth-child(2) { opacity: 0 }
+  body.menu-open .menu-toggle span:nth-child(3) { transform: translateY(-6px) rotate(-45deg) }
+
+  .menu { position: fixed; top: 0; left: 0; bottom: 0; z-index: 20; width: 250px; max-width: 85vw; overflow-y: auto; border-radius: 0;
+          padding-top: 56px; transform: translateX(-105%); transition: transform .2s ease; box-shadow: 4px 0 16px rgba(0, 0, 0, .6) }
+  body.menu-open .menu { transform: none }
+  .menu a.item, .menu .item, .menu .back { padding: 12px 12px }   /* bigger touch targets */
+  .menu-shade { display: block; position: fixed; inset: 0; z-index: 10; background: rgba(0, 0, 0, .55); opacity: 0; pointer-events: none; transition: opacity .2s }
+  body.menu-open .menu-shade { opacity: 1; pointer-events: auto }
+  body.menu-open { overflow: hidden }
+
+  /* wide tables scroll inside their box instead of widening the page */
+  .box > .body.flush { overflow-x: auto }
+  table.grid .opt { display: none }
+  table.grid td, table.grid th { padding: 6px 6px }
+  .toolbar input[type=text] { flex: 1 1 100%; width: auto !important }
+  .btn { min-height: 32px }
+  .btn.small { min-height: 28px }
+}

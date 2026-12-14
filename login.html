@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in - Torn Targets</title>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/api.js"></script>
+</head>
+<body>
+<div class="site">
+  <header class="logo-bar"></header>
+
+  <div class="login">
+    <div class="box">
+      <div class="title">Log in</div>
+      <div class="body">
+        <p class="muted" style="margin-top:0">Log in with your Torn API key and your FFScouter key. Your Torn account must be linked
+          to Discord first: run <b>/verify</b> in your faction's Discord server.</p>
+
+        <form id="form" autocomplete="off">
+          <div class="field">
+            <label for="tornKey">Torn API key</label>
+            <div style="display:flex;gap:6px">
+              <input id="tornKey" type="password" spellcheck="false" placeholder="16 characters" style="flex:1;min-width:0">
+              <a class="btn" href="https://www.torn.com/preferences.php#tab=api" target="_blank" rel="noopener">Get key</a>
+            </div>
+            <div class="hint">Torn → Settings → API Keys. A public-access key is enough.</div>
+          </div>
+
+          <div class="field">
+            <label for="ffKey">FFScouter API key</label>
+            <div style="display:flex;gap:6px">
+              <input id="ffKey" type="password" spellcheck="false" placeholder="16 characters" style="flex:1;min-width:0">
+              <a class="btn" href="https://www.torn.com/preferences.php#tab=api" target="_blank" rel="noopener">Get key</a>
+            </div>
+            <div class="hint">FFScouter must be activated for your account first, following the FFScouter instructions.</div>
+          </div>
+
+          <button id="go" class="btn green" type="submit" style="width:100%;min-height:32px">Log in</button>
+          <div id="msg" role="status"></div>
+        </form>
+      </div>
+    </div>
+    <div class="hint">Both keys are checked by the Torn Targets server (over HTTPS) and stored encrypted for the Discord bot.
+      <a href="https://www.torn.com/" target="_self">Back to Torn</a></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const KEY_RE = /^[A-Za-z0-9]{16}$/;
+showLogo();
+
+// already logged in: straight to the tools (index.html checks the token with the server)
+if (getToken()) location.replace('index.html');
+
+function say(text, cls) { $('msg').className = text ? 'msg ' + (cls || '') : ''; $('msg').textContent = text; }
+
+$('form').onsubmit = async ev => {
+  ev.preventDefault();
+  const tornKey = $('tornKey').value.trim(), ffScouterKey = $('ffKey').value.trim();
+  if (!KEY_RE.test(tornKey)) return say('The Torn key must be 16 letters/digits.', 'err');
+  if (!KEY_RE.test(ffScouterKey)) return say('The FFScouter key must be 16 letters/digits.', 'err');
+  $('go').disabled = true;
+  say('Checking your keys…');
+  try {
+    const r = await api('POST', '/web/login', { tornKey, ffScouterKey });
+    setSession(r.token, r.name);
+    $('tornKey').value = $('ffKey').value = '';
+    location.replace('index.html');
+  } catch (e) {
+    say(e.message, 'err');
+    $('go').disabled = false;
+  }
+};
+</script>
+</body>
+</html>

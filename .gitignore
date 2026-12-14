@@ -41,6 +41,9 @@ desktop.ini
 # Claude Code local settings
 .claude/settings.local.json
 
+# Old pages kept locally for reference only (the previous index.html and a copy of verify.html)
+old/
+
 # Secrets: any .secret* file must never be committed
 .secret*
 *.secret

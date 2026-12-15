@@ -104,6 +104,15 @@ table.grid.stacked .kv { display: inline-block; margin-right: 14px; color: var(-
 table.grid.stacked .kv b { color: var(--text); font-weight: normal }
 table.grid tr.group td { background: #242424 !important; color: #fff; font-weight: bold; border-top: 1px solid var(--line-dark) }
 
+/* ---------- sortable headers (any page) ----------
+   <th class="sortable" data-sort="..."> is clickable; the active column gets .sorted and an arrow (▲ ascending, ▼ descending).
+   .phone-only elements (for example a "Sort" select for columns hidden on a phone) show only at the phone breakpoint below. */
+table.grid th.sortable { cursor: pointer; user-select: none }
+table.grid th.sortable:hover { color: var(--text) }
+table.grid th.sorted { color: #fff }
+table.grid th .arrow { font-size: 9px; margin-left: 3px }
+.phone-only { display: none !important }
+
 /* ---------- text colours ---------- */
 .muted { color: var(--muted) }
 .money { color: var(--green) }
@@ -158,4 +167,124 @@ table.grid tr.group td { background: #242424 !important; color: #fff; font-weigh
   .toolbar input[type=text] { flex: 1 1 100%; width: auto !important }
   .btn { min-height: 32px }
   .btn.small { min-height: 28px }
+  .toolbar.phone-only { display: flex !important }
+  label.phone-only { display: inline-flex !important }
+}
+
+/* ---------- users page (assets/users.js) ----------
+   Online ball (3D, like the old faction page), admin star, and the status icons: all icons share one line style (24 grid,
+   2 px stroke, round caps) and only differ in colour. */
+.ball { display: inline-block; width: 13px; height: 13px; border-radius: 50%; vertical-align: middle; cursor: help;
+        box-shadow: inset -1px -2px 3px rgba(0, 0, 0, .35), 0 1px 2px rgba(0, 0, 0, .6) }
+.ball.on   { background: radial-gradient(circle at 35% 30%, #b6f5cf 0, #3fd07f 35%, #1a8a4a 100%) }
+.ball.idle { background: radial-gradient(circle at 35% 30%, #ffe0b0 0, #f5a030 35%, #b86a0c 100%) }
+.ball.off  { background: radial-gradient(circle at 35% 30%, #e4e6ea 0, #9aa0a8 35%, #5c626b 100%) }
+table.grid.users td.ball-cell { width: 22px; text-align: center; vertical-align: middle }
+table.grid.users td { vertical-align: middle }
+table.grid.users td.actions { text-align: right; white-space: nowrap; width: 1% }
+.admin-star { color: #f5c542; cursor: help; text-shadow: 0 0 4px rgba(245, 197, 66, .35) }
+.st { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap }
+.st-icon { flex: none }
+.st-icon.okay { color: var(--green) }
+.st-icon.hospital { color: #4aa3ff }
+.st-icon.abroad { color: #3fbfa8 }
+.st-icon.travel { color: var(--blue) }
+.st-icon.other { color: var(--muted) }
+.st.soon { background: var(--red); color: #fff; border-radius: 3px; padding: 0 4px }
+.st.soon .st-icon { color: #fff }
+@media (max-width: 760px) {
+  table.grid.users .st { white-space: normal }
+  table.grid.users.stacked .kv .btn { vertical-align: middle }
+}
+
+/* ---------- war admin page (assets/waradmin.js) ----------
+   Member lists on the left, group cards on the right; rows are dragged with pointer events onto a card (attackers = added,
+   defenders = moved). On a phone the lists stack above the groups and a select per row replaces dragging. */
+.wa-phase { font-weight: normal; font-size: 11px; padding: 0 6px; border-radius: 9px; line-height: 17px }
+.wa-phase.soon { background: #4a3812; color: #f0c56e }
+.wa-phase.live { background: #4a1f1d; color: #f19a96 }
+.wa-phase.ended { background: #2a2a2a; color: var(--muted) }
+.wa-head { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 16px }
+.wa-kv span { display: block; font-size: 11px; text-transform: uppercase; color: var(--muted) }
+.wa-kv b { font-weight: normal; color: #fff }
+.wa-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px }
+.wa-editor { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 10px; align-items: start }
+.wa-lists { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px }
+.wa-lists.one { grid-template-columns: minmax(0, 420px) }
+.wa-lists .box { margin-bottom: 0 }
+.wa-list .toolbar input[type=text] { flex: 1 1 80px; min-width: 0 }
+.wa-rows { max-height: 560px; overflow-y: auto }
+.wa-row { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-bottom: 1px solid #111; font-size: 12px }
+.wa-row:nth-child(even) { background: var(--panel-alt) }
+.wa-row.drag { cursor: grab; user-select: none; touch-action: none }
+.wa-row.drag:hover { background: var(--row-hover) }
+.wa-row.dragging { opacity: .4 }
+.wa-row .ball { flex: none; width: 10px; height: 10px }
+.wa-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff }
+.wa-stats { flex: none; font-variant-numeric: tabular-nums; color: var(--text); cursor: help }
+.wa-stats.unknown { color: var(--muted); font-size: 11px }
+.wa-badge { flex: none; font-size: 10px; padding: 0 4px; border-radius: 3px; background: #2c3a4a; color: #a9c8ec }
+.wa-pick { flex: none; max-width: 92px; font-size: 12px }
+.wa-groups-box { margin-bottom: 0 }
+.wa-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px }
+.wa-card { border: 1px solid var(--line); border-radius: var(--radius); background: #171717; padding: 6px; transition: border-color .1s, background .1s }
+.wa-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px }
+.wa-card-head b { color: #fff }
+.wa-card-head .muted { font-size: 11px }
+.wa-card-head .x { margin-left: auto }
+.wa-zone { border: 1px dashed #333; border-radius: 4px; padding: 4px; margin-top: 4px; min-height: 34px }
+.wa-zone-title { font-size: 10px; text-transform: uppercase; color: var(--muted); margin-bottom: 3px }
+.wa-drop-hint { font-size: 11px }
+.wa-chip { display: inline-flex; align-items: center; gap: 4px; margin: 0 4px 4px 0; padding: 1px 2px 1px 6px; border-radius: 10px; font-size: 12px; max-width: 100% }
+.wa-chip.attacker { background: #24361a; color: #cfe8a8 }
+.wa-chip.defender { background: #3d2220; color: #f2c0bc }
+.wa-chip small { color: var(--muted); font-size: 10px }
+button.x { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 11px; padding: 0 4px; line-height: 16px; border-radius: 8px }
+button.x:hover { color: #fff; background: #555 }
+/* while dragging: the matching zone of every card is lit, the card under the pointer stronger */
+.wa-dragging-attacker .wa-zone[data-zone=attacker], .wa-dragging-defender .wa-zone[data-zone=defender] { border-color: #5a7b1b; background: rgba(141, 187, 44, .06) }
+.wa-dragging-defender .wa-zone[data-zone=defender] { border-color: #8a3a35; background: rgba(217, 83, 79, .07) }
+.wa-card.over { border-color: #fff; background: #222 }
+.wa-ghost { position: fixed; z-index: 100; pointer-events: none; padding: 3px 9px; border-radius: 10px; font-size: 12px; box-shadow: 0 3px 10px rgba(0, 0, 0, .6) }
+.wa-ghost.attacker { background: #3f5c1c; color: #fff }
+.wa-ghost.defender { background: #7a2e2a; color: #fff }
+.wa-dragging, .wa-dragging * { cursor: grabbing !important }
+.wa-section { font-size: 14px; color: #fff; margin: 14px 0 8px }
+.wa-section .muted { font-weight: normal; font-size: 12px }
+.wa-totals-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px }
+.wa-totals-body { max-height: 480px; overflow-y: auto }
+table.grid.wa-totals td { padding: 3px 8px; font-variant-numeric: tabular-nums }
+@media (max-width: 1000px) {
+  .wa-editor { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 760px) {
+  .wa-lists, .wa-totals-pair { grid-template-columns: minmax(0, 1fr) }
+  .wa-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
+  .wa-lists.one { grid-template-columns: minmax(0, 1fr) }
+  .wa-rows { max-height: 340px }
+  .wa-row { font-size: 13px; padding: 7px 8px }
+  .wa-pick { min-height: 30px }
+  .wa-groups { grid-template-columns: minmax(0, 1fr) }
+  button.x { font-size: 14px; padding: 2px 7px }
+}
+
+/* ---------- war page (assets/warpage.js): the member's group, its attackers and targets ----------
+   wp-soon = hospital target out within 5 minutes (watch it), wp-dim = abroad or flying (less relevant),
+   wp-mine = the target the bot assigned to you, wp-me = your own attacker row. */
+.wp-head { margin: 3px 0 }
+.wp-head .btn { margin-left: 4px }
+table.grid.wp-att td, table.grid.wp-targets td { vertical-align: middle }
+table.grid.wp-att td.ball-cell, table.grid.wp-targets td.ball-cell { width: 22px; text-align: center }
+table.grid.wp-targets td.actions { text-align: right; white-space: nowrap; width: 1% }
+table.grid tr.wp-soon td, table.grid.stacked tbody tr.wp-soon td { background: rgba(217, 83, 79, .22) }
+table.grid tr.wp-soon .st-icon.hospital { color: #ff8a86 }
+table.grid tr.wp-dim td { opacity: .45 }
+table.grid tr.wp-mine td { box-shadow: inset 0 0 0 9999px rgba(141, 187, 44, .10) }
+table.grid tr.wp-mine td:first-child { box-shadow: inset 3px 0 0 var(--green), inset 0 0 0 9999px rgba(141, 187, 44, .10) }
+table.grid tr.wp-me td { font-weight: bold }
+.wp-attack { padding: 2px 6px }
+.wp-attack .sword { display: block }
+@media (max-width: 760px) {
+  table.grid.wp-targets .st { white-space: normal }
+  .wp-attack { min-height: 28px; padding: 4px 8px }
 }

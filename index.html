@@ -27,6 +27,9 @@
       <a class="back" href="https://www.torn.com/" target="_self"><span class="icon">◀</span>Back to Torn</a>
       <h3>Tools</h3>
       <a class="item" href="#travel" data-page="travel"><span class="icon">✈</span>Travel</a>
+      <a class="item" href="#users" data-page="users"><span class="icon">♟</span>Users</a>
+      <a class="item" href="#war" data-page="war"><span class="icon">&#x1F5E1;&#xFE0E;</span>War</a>
+      <a class="item" href="#waradmin" data-page="waradmin" id="menu-waradmin" hidden><span class="icon">⚔</span>War admin</a>
       <h3>Account</h3>
       <div class="user">Logged in as <b id="who"></b></div>
       <a class="item" href="#settings" data-page="settings"><span class="icon">⚙</span>Settings</a>
@@ -39,16 +42,20 @@
 
 <script src="assets/travel.js"></script>
 <script src="assets/settings.js"></script>
+<script src="assets/users.js"></script>
+<script src="assets/warpage.js"></script>
+<script src="assets/waradmin.js"></script>
 <script>
 'use strict';
 // The page shell: checks the session with the server before anything is shown, then routes #page to a page module.
 // Page modules register themselves in PAGES with mount(el) and unmount().
 const DEFAULT_PAGE = 'travel';
 let current = null;
+let IS_ADMIN = false;   // from /web/me
 
 function route() {
   const name = (location.hash || '').slice(1);
-  const key = PAGES[name] ? name : DEFAULT_PAGE;
+  const key = PAGES[name] && (name !== 'waradmin' || IS_ADMIN) ? name : DEFAULT_PAGE;
   const page = PAGES[key];
   if (current) current.unmount();
   current = page;
@@ -79,6 +86,9 @@ document.getElementById('logout').onclick = async () => {
     const me = await api('GET', '/web/me');   // a 401 here goes to the login page
     if (me.options) { SETTINGS.timeDisplay = me.options.timeDisplay || 'Tct'; SETTINGS.method = me.options.method || 'Standard'; }
     document.getElementById('who').textContent = me.name + ' [' + me.playerId + ']';
+    // the War admin page is for bot admins only (the server refuses everyone else with 403 as well)
+    IS_ADMIN = !!me.isAdmin;
+    document.getElementById('menu-waradmin').hidden = !IS_ADMIN;
     document.getElementById('site').hidden = false;
     window.addEventListener('hashchange', route);
     route();

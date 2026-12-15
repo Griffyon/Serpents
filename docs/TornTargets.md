@@ -5,16 +5,17 @@ The site is being restyled from scratch (2026-12-14). It is a Torn-like page in 
 
 Files:
 - `login.html`: the login page. No tool is shown before logging in: `index.html` sends you here when you have no session, and every 401 from the server does the same.
-- `index.html`: the shell (logo bar, menu, content). Pages are `#name` routes; only `#travel` exists now.
-- `assets/site.css` (all styling; colours are variables at the top), `assets/api.js` (server address, logo URL, session token, formatting), `assets/travel.js` (the travel page).
+- `index.html`: the shell (logo bar, menu, content). Pages are `#name` routes: `#travel`, `#users`, `#war`, `#waradmin` (admins only), `#settings`.
+- `assets/site.css` (all styling; colours are variables at the top), `assets/api.js` (server address, logo URL, session token, formatting), `assets/travel.js` (the travel page), `assets/users.js` (the users page), `assets/warpage.js` (the war page for members), `assets/waradmin.js` (the war admin page), `assets/settings.js` (the settings page).
 - `old/`: the previous `index.html` (faction list) and a copy of `verify.html`, kept for reference. `verify.html` itself stays at the root because the bot's `/verify` link points to it; `war.html` is unchanged.
 
 Logging in:
 - Enter your Torn API key and your FFScouter key (both 16 letters/digits) and click **Log in**. The server checks both keys.
+- The Torn key needs at least **Limited Access** (the bot reads your battle stats for war groups). Create one at `https://www.torn.com/preferences.php#tab=api` (linked under the field); Public and Minimal keys are refused.
 - Your Torn account must already be linked to Discord with **/verify** in your faction's Discord server; otherwise the login is refused with that message.
 - The valid keys replace the keys the bot has stored for you. The session lasts 7 days; the token is kept in local storage (`tt-web-token`). **Log out** in the menu ends it on the server.
 
-Menu: **Back to Torn** at the top (opens `www.torn.com` in the same frame), **Travel**, your name, **Settings** (⚙), **Log out**.
+Menu: **Back to Torn** at the top (opens `www.torn.com` in the same frame), **Travel**, **Users** (♟), **War** (🗡), **War admin** (⚔, only for bot admins), your name, **Settings** (⚙), **Log out**.
 
 Desktop and phone: on screens up to 760 px wide the menu is hidden behind the ☰ button at the top left of the logo bar. It slides in from the left; tap ✕, the shaded page or Escape to close it, and choosing a page closes it too. On the travel page the tables switch to two rows per record so nothing runs off the screen: **Monitored items** shows country, stock and profit, with cost, flight time and the restocks on a full-width row below; **Add a monitor** shows item, country and the add buttons (country code, for example "+ MEX", and "+ any"), with stock, cost and profit below (market and bazaar columns only on desktop). Rotating the phone past 760 px switches the layout at once.
 
@@ -34,7 +35,33 @@ Server address: `API` in `assets/api.js` (the QNAP). For local testing set `loca
   - **Profit per item from** market price or lowest bazaar price (Weav3r). Profit = that price - shop cost.
 - **Monitored items** (refreshed every 5 s while the tab is visible): per watch the item, rule, market and bazaar price and restock delay, then one row per country (every selling country for an "any country" watch): stock, cost, profit, flight time and, when sold out, the next restocks with "leave at HH:MM TCT" (expected window start minus your flight time), "leave now" or "too late". A **P** marks a time from Prometheus (later ones add the item's delay). **Remove** stops the watch.
 - **Add a monitor**: every item in every foreign shop, searchable by name and filterable by country and "in stock only". **+ Country** monitors it in that country, **+ any** in every country. The "alert from N in stock, profit at least $X" fields apply to the new monitor (the alert profit uses the market price, as in Discord). Monitors are the same as Discord's `/watch` (max 25, alerts in the Discord monitor DM) and need the `travel` feature on in your faction's server. The list refreshes every 60 s; bazaar prices show only for items someone monitors (Weav3r is polled sparingly).
+- **Sorting**: click a column header in either table to sort by it; click it again to reverse (▲ ascending, ▼ descending). Amounts (stock, market, bazaar, profit) start biggest first, names, cost, flight and restock times smallest first. Unknown values (no bazaar price, no profit, no stock data) always go last. In **Monitored items** the country rows are sorted inside each watch (the watches keep their order); **Next restock** puts in-stock countries first, then the earliest expected restock. The choice is kept in the browser (`tt-sort-items`, `tt-sort-monitor`), so it survives the automatic refreshes, filter changes and reloads. On a phone the hidden columns can be sorted through the **Sort by** / **Sort countries by** selects (each column in both directions, or "Default order").
 - Times are TCT or local time, as chosen on the settings page.
+
+### Users page (`#users`, `assets/users.js`)
+- All members of your faction, refreshed every 30 s while the tab is visible: online ball (green online, orange idle, grey offline; hover for the last action time), name (links to the Torn profile in the same frame), level, **last seen** (hover for the date and time, TCT or local) and **status** with an icon: ✓ in a box = Okay, palm tree = abroad (with the country), box with an arrow to the top right = flying out of Torn (→ country), box with an arrow to the bottom left = flying back to Torn, blue + = hospital (counts down every second, red under 30 s), a circle with ! = anything else (jail, federal, …).
+- Click a column header to sort (again to reverse); on a phone use the **Sort** select. Search by name, "Online / idle only", "Admins only".
+- **★** marks a bot admin; the tooltip says whether the admin was promoted on the website or is an admin through Discord (server owner, Administrator, or an admin role).
+- Admins see an **Admin** column: **Promote** makes a member a bot admin (only members linked to Discord with /verify; others show a greyed-out button), **Demote** removes an admin promoted on the website. You cannot demote yourself, admins through Discord can only be changed in Discord, and at least one admin always stays. Each change is posted in the Discord command-log channel. A website admin is also a bot admin in Discord.
+- Phone: two rows per member (ball, name, status; then last seen, level and the button).
+
+### War page (`#war`, `assets/warpage.js`, every member)
+- Your faction's current war: opponent (link to its Torn page), start time with a countdown (TCT or local, per your setting), score target, and whether the bot hands out targets yet. It starts doing that by itself when the war starts. Refreshed every 5 s while the tab is visible; countdowns tick every second.
+- **Start** / **Stop**: the same as `/start` and `/stop` in Discord (you get targets, or not). Only shown when you are in an attacker group; otherwise the page says a war admin can add you.
+- **Your group** first: its attackers (ball, name, ready or not, status) and its targets. Use the group select at the top right to look at other groups: they are view only, you never get targets from them.
+- **Targets** in fighting order: alive (Okay) first, strongest on top (FFScouter's estimated battle stats); then hospital targets that come out within 5 minutes, **highlighted red** so they are watched (the time counts down); then longer hospital stays and other states; abroad and flying targets last and **dimmed**, with the country. Columns: status, estimated stats, **FF** (your Fair Fight against the target, "?" until known), who the bot assigned it to, and the **sword** button, which opens Torn's attack page for that target in the same frame.
+- A target the bot assigned to **you** has a green edge and a **Claim** button: the same as reacting with an emoji on the Discord message ("✅ taken" there too). In Discord the message format is `@you - 03:52 Target 1.2b/2.41` (or `ALIVE`), with `⚠️ONLINE⚠️` when the target is online; when you do not react in time the message is struck through with "No response from <you> - too late!" and the next attacker gets it.
+- Phone (<= 760 px): two rows per target (ball, name, status and buttons; then stats, FF and who it is assigned to).
+
+### War admin page (`#waradmin`, `assets/waradmin.js`, bot admins only)
+- The menu item only appears for bot admins (`isAdmin` from `/web/me`); the server refuses everyone else as well.
+- Before a war is known the page says so and lists our members with their battle stats. TornBot finds a new ranked war by itself; from then on the page shows the war (opponent with a link to its Torn page, start with a countdown, score target, Torn war id, whether the target hand-out runs, last and next scan). Refreshed every 30 s (not while dragging).
+- **Scan options**: an own scan interval for this war (10-1440 minutes; unticked = the bot's default) and "Stop scanning when the war starts" (default off: scans go on until Torn reports the end). **Save** stores both.
+- **Our members (attackers)** with their battle stats (total; hover for the four stats and when they were read) or why they are missing: "key not Limited", "no valid key", "Torn error", "not read yet". **Enemy members (defenders)** with FFScouter's estimate (~). Both lists: search by name, sort by stats (highest first) or name; a G1/G2 badge shows the groups a member is in.
+- **Groups** (1-10): **+ Add group** (the bot creates or reuses the Discord channel `#groep-<n>`), ✕ on a card deletes the group (the last one stays). Each card has an Attackers and a Defenders zone with the summed stats.
+- **Drag and drop** (desktop): drag one of our members onto a group to **add** them as attacker (they stay in the list and can join more groups); drag an enemy onto a group to **move** them there as defender (one group each). While dragging, the zones that accept the member light up. ✕ on a name removes it from that group.
+- Phone (<= 760 px): no dragging (it would fight with scrolling); each member has a group select instead ("+ group" for attackers, "move" for defenders). Lists, groups and totals stack.
+- **Activity since monitoring started**: two tables (our faction, the enemy) with per player Xan, OD and Atks as "+N" since the first scan, "–" for none, most attacks first. The same tables are posted and kept up to date in Discord.
 
 Not verified: the site against a real TornBot (checked only against a local mock of the API, at desktop width and in a 390 px wide frame).
 
@@ -115,7 +142,7 @@ On wider screens the full table with all columns is shown; if it is too wide for
 ## verify.html (Discord bot registration)
 `verify.html` is the page the Discord bot's `/verify` command links to (`verify.html?code=<one-time code>`).
 - Two fields: **Torn API key** and **FFScouter API key**. Both "Get key" buttons open `https://www.torn.com/preferences.php#tab=api`.
-- **Validate and register** checks both keys in the browser (Torn `GET /user/basic`, then FFScouter `get-stats` for your player ID). Each field shows a ✓ or the error.
+- The Torn key needs at least **Limited Access** (the hint under the field says so). **Validate and register** checks both keys in the browser (Torn `GET /user/basic` and `GET /key/info`: a Public or Minimal key is refused with that reason; then FFScouter `get-stats` for your player ID). The bot checks the access level again. Each field shows a ✓ or the error.
 - **Fail hard:** if either key fails validation, the page shows the error, says "Registration failed. Nothing was saved." and sends nothing. An FFScouter failure tells the user to activate FFScouter manually following the FFScouter instructions and try again.
 - Only when both are valid they are POSTed as JSON `{ code, tornKey, ffScouterKey }` to the address in the `VERIFY_API` constant at the top of the script: `https://griffyon2.myqnapcloud.com:8948/verify`, the TornBot on the QNAP behind its HTTPS reverse proxy (port 8948 → bot port 8947). The bot only accepts this from the origin `https://griffyon.github.io` (CORS, `Verify:AllowedOrigin`).
 - **Local testing:** set `VERIFY_API` to `http://localhost:5196/verify`, run TornBot locally (`dotnet run`, port 5196) with `Verify:AllowedOrigin` set to the origin that serves this page (`https://griffyon.github.io`), then open the link from `/verify`. Browsers allow an HTTPS page to call `http://localhost`; Chrome may ask for permission to access the local network.

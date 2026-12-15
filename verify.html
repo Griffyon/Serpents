@@ -48,7 +48,7 @@
         <input id="tornKey" type="password" autocomplete="off" spellcheck="false" placeholder="16 characters">
         <a class="btn" href="https://www.torn.com/preferences.php#tab=api" target="_blank" rel="noopener">Get Torn key</a>
       </div>
-      <div class="hint">Torn → Settings → API Keys. A public-access key is enough.</div>
+      <div class="hint">Torn → Settings → API Keys. The key needs at least <b>Limited Access</b> (the bot reads your battle stats for war groups): <a href="https://www.torn.com/preferences.php#tab=api" target="_blank" rel="noopener">create one here</a>. Public or Minimal keys are refused.</div>
       <div id="tornMsg" class="status"></div>
     </div>
 
@@ -100,6 +100,11 @@ async function checkTorn(key) {
   if (!r.ok) throw new Error('Torn returned HTTP ' + r.status);
   const p = j.profile || j.basic || j;
   if (!p.id) throw new Error('Unexpected answer from Torn.');
+  // at least Limited access (the bot checks this too): Torn refuses battle stats to weaker keys
+  const ki = await fetch(TORN + '/key/info', { headers: { Authorization: 'ApiKey ' + key } }).then(x => x.json()).catch(() => ({}));
+  const type = ki.info && ki.info.access && ki.info.access.type || '';
+  if (type && !/limited|full|custom/i.test(type))
+    throw new Error('This key has "' + type + '". Create a key with at least "Limited Access" (Get Torn key) and paste that one.');
   return { key, id: p.id, name: p.name };
 }
 

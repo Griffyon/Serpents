@@ -18,6 +18,94 @@ PAGES.travel = (() => {
   const narrow = () => SMALL.matches;
   function onWidth() { if (monitor) renderMonitor(); if (items) renderItems(); }
 
+  // ---------- sorting ----------
+  // Both tables sort by clicking a column header (again = reverse). The choice is kept in localStorage, so it survives the
+  // automatic refreshes, filter changes and page reloads. Unknown values (no bazaar price, no profit, no stock data) always
+  // sort last, whatever the direction. Ties keep the server's order (Array.sort is stable).
+  //   items:   the "Add a monitor" rows.
+  //   monitor: the country rows inside each watch; the watches themselves keep their order.
+  // `first` is the direction of the first click: text and times ascending, amounts descending (biggest first).
+  const SORT_COLS = {
+    items: {
+      item:    { label: 'Item',    get: i => i.itemName.toLowerCase(), first: 1 },
+      country: { label: 'Country', get: i => i.countryName.toLowerCase(), first: 1 },
+      stock:   { label: 'Stock',   get: i => i.quantity, first: -1 },
+      cost:    { label: 'Cost',    get: i => i.cost, first: 1 },
+      market:  { label: 'Market',  get: i => i.marketPrice, first: -1 },
+      bazaar:  { label: 'Bazaar',  get: i => i.bazaarPrice, first: -1 },
+      profit:  { label: 'Profit',  get: i => i.profit, first: -1 }
+    },
+    monitor: {
+      country: { label: 'Country', get: s => s.countryName.toLowerCase(), first: 1 },
+      stock:   { label: 'Stock',   get: s => s.hasData ? s.quantity : null, first: -1 },
+      cost:    { label: 'Cost',    get: s => s.hasData ? s.cost : null, first: 1 },
+      profit:  { label: 'Profit',  get: s => s.hasData ? s.profit : null, first: -1 },
+      flight:  { label: 'Flight',  get: s => s.flightSeconds, first: 1 },
+      // in stock first (0), then by the first expected restock; no data or no estimate last
+      next:    { label: 'Next restock', get: s => !s.hasData ? null : s.quantity > 0 ? 0 : (s.restocks[0]?.expectedAt ?? null), first: 1 }
+    }
+  };
+  const SORT_STORE = { items: 'tt-sort-items', monitor: 'tt-sort-monitor' };
+  const sortBy = { items: loadSort('items'), monitor: loadSort('monitor') };
+
+  /** The stored {key, dir} of a table, or null (= the server's order). */
+  function loadSort(table) {
+    try {
+      const s = JSON.parse(localStorage.getItem(SORT_STORE[table]));
+      return s && SORT_COLS[table][s.key] && (s.dir === 1 || s.dir === -1) ? s : null;
+    } catch { return null; }
+  }
+
+  /** Sorts a table by a column: a new column starts in its `first` direction, the same column again reverses it. */
+  function setSort(table, key, dir) {
+    const cur = sortBy[table];
+    if (!dir) dir = cur && cur.key === key ? -cur.dir : SORT_COLS[table][key].first;
+    sortBy[table] = { key, dir };
+    localStorage.setItem(SORT_STORE[table], JSON.stringify(sortBy[table]));
+  }
+
+  /** A sorted copy of <list> by the table's current sort; unknown values last. */
+  function sorted(table, list) {
+    const s = sortBy[table];
+    if (!s) return list;
+    const get = SORT_COLS[table][s.key].get;
+    return list.map((r, i) => ({ r, v: get(r), i })).sort((a, b) => {
+      if (a.v == null || b.v == null) return a.v == null && b.v == null ? a.i - b.i : a.v == null ? 1 : -1;
+      const c = typeof a.v === 'string' ? a.v.localeCompare(b.v) : a.v - b.v;
+      return c ? c * s.dir : a.i - b.i;
+    }).map(x => x.r);
+  }
+
+  /** A clickable header cell. <label> may differ from the column's label (for example "Profit (market)"). */
+  function sortTh(table, key, label, cls = '', title = '') {
+    const s = sortBy[table], on = s && s.key === key;
+    const arrow = on ? `<span class="arrow">${s.dir > 0 ? '▲' : '▼'}</span>` : '';
+    const tip = (title ? title + '. ' : '') + 'Click to sort' + (on ? ' (click again to reverse)' : '');
+    return `<th class="sortable${on ? ' sorted' : ''}${cls ? ' ' + cls : ''}" data-sort="${table}:${key}" title="${esc(tip)}">${label}${arrow}</th>`;
+  }
+
+  /** Options for the phone "Sort" select: every column in both directions, so columns hidden on a phone can be used too. */
+  function sortOptions(table) {
+    const s = sortBy[table], cur = s ? `${s.key}:${s.dir}` : '';
+    const opts = ['<option value="">Default order</option>'];
+    for (const [key, c] of Object.entries(SORT_COLS[table]))
+      for (const dir of [c.first, -c.first])
+        opts.push(`<option value="${key}:${dir}"${cur === `${key}:${dir}` ? ' selected' : ''}>${c.label} ${dir > 0 ? '▲' : '▼'}</option>`);
+    return opts.join('');
+  }
+
+  /** A header click (data-sort="table:key") or a phone sort select change; re-renders that table. */
+  function applySort(table, value) {
+    if (value === '') { sortBy[table] = null; localStorage.removeItem(SORT_STORE[table]); }
+    else { const [key, dir] = value.split(':'); setSort(table, key, dir ? +dir : 0); }
+    if (table === 'items') renderItems(); else if (monitor) renderMonitor();
+  }
+
+  /** Refreshes a phone sort select, except while the user has it open (the monitor re-renders every 5 s). */
+  function fillSortSelect(sel, table) { const el = $(sel); if (el && document.activeElement !== el) el.innerHTML = sortOptions(table); }
+
+  function onSortSelect(ev) { applySort(ev.target.id === 'tv-msort' ? 'monitor' : 'items', ev.target.value); }
+
   // ---------- page frame ----------
   function mount(el) {
     root = el;
@@ -43,6 +131,7 @@ PAGES.travel = (() => {
 
       <div class="box">
         <div class="title">Monitored items<span class="right" id="tv-updated"></span></div>
+        <div class="toolbar phone-only"><label class="inline">Sort countries by <select id="tv-msort"></select></label></div>
         <div class="body flush" id="tv-monitor"><div class="empty">Loading…</div></div>
       </div>
 
@@ -56,6 +145,7 @@ PAGES.travel = (() => {
           <input id="tv-minqty" type="number" min="1" value="1" style="width:70px" title="Only alert when at least this many are in stock">
           <span class="muted">in stock, profit at least $</span>
           <input id="tv-minprofit" type="number" min="0" placeholder="any" style="width:100px" title="Only alert when market price - cost is at least this (per item)">
+          <label class="inline phone-only">Sort by <select id="tv-sort"></select></label>
         </div>
         <div class="body flush" id="tv-items"><div class="empty">Loading…</div></div>
       </div>`;
@@ -64,6 +154,8 @@ PAGES.travel = (() => {
     for (const id of ['tv-q', 'tv-country', 'tv-instock']) root.querySelector('#' + id).oninput = renderItems;
     root.querySelector('#tv-monitor').onclick = onMonitorClick;
     root.querySelector('#tv-items').onclick = onItemsClick;
+    root.querySelector('#tv-sort').onchange = onSortSelect;
+    root.querySelector('#tv-msort').onchange = onSortSelect;
     document.addEventListener('visibilitychange', onVisibility);
     SMALL.addEventListener('change', onWidth);
 
@@ -184,17 +276,20 @@ PAGES.travel = (() => {
           <button class="btn red small" style="float:right;margin-left:8px" data-remove="${w.id}" title="Stop monitoring">Remove</button>
           ${esc(w.itemName)} <span class="muted" style="font-weight:normal">· ${where} · ${rule} · ${prices} · restock delay ${Math.round(w.delayMinutes)}m (${esc(w.delaySource)})</span></td></tr>`);
       if (w.shops.length === 0) rows.push(`<tr><td colspan="${cols}" class="muted">No foreign shop sells this item right now.</td></tr>`);
-      for (const s of w.shops) rows.push(shopRow(s, t, small));
+      for (const s of sorted('monitor', w.shops)) rows.push(shopRow(s, t, small));
     }
     const nextHead = `Next restock${m.options.restockCount > 1 ? 's' : ''} · when to leave`;
-    // phone: country, stock and profit on one row, the restocks on a full-width row below (see shopRow)
+    const th = (key, label, cls, title) => sortTh('monitor', key, label, cls, title);
+    fillSortSelect('#tv-msort', 'monitor');
+    // phone: country, stock and profit on one row, the restocks on a full-width row below (see shopRow); the other columns
+    // sort through the "Sort countries by" select above the table
     $('#tv-monitor').innerHTML = small
       ? `<table class="grid stacked">
-          <thead><tr><th>Country</th><th class="num">Stock</th><th class="num">Profit (${basis})</th></tr></thead>
+          <thead><tr>${th('country', 'Country')}${th('stock', 'Stock', 'num')}${th('profit', `Profit (${basis})`, 'num')}</tr></thead>
           <tbody>${rows.join('')}</tbody></table>`
       : `<table class="grid">
-          <thead><tr><th>Country</th><th class="num">Stock</th><th class="num">Cost</th><th class="num">Profit (${basis})</th>
-          <th class="num">Flight</th><th>${nextHead}</th></tr></thead>
+          <thead><tr>${th('country', 'Country')}${th('stock', 'Stock', 'num')}${th('cost', 'Cost', 'num')}${th('profit', `Profit (${basis})`, 'num')}
+          ${th('flight', 'Flight', 'num')}${th('next', nextHead, '', 'In stock first, then the earliest expected restock')}</tr></thead>
           <tbody>${rows.join('')}</tbody></table>`;
   }
 
@@ -242,6 +337,8 @@ PAGES.travel = (() => {
   }
 
   async function onMonitorClick(ev) {
+    const h = ev.target.closest('[data-sort]');
+    if (h) { applySort('monitor', h.dataset.sort.split(':')[1]); return; }
     const b = ev.target.closest('[data-remove]');
     if (!b) return;
     b.disabled = true;
@@ -255,7 +352,8 @@ PAGES.travel = (() => {
   function renderItems() {
     if (!root || !items) return;
     const q = $('#tv-q').value.trim().toLowerCase(), country = $('#tv-country').value, inStock = $('#tv-instock').checked;
-    const list = items.items.filter(i => (!q || i.itemName.toLowerCase().includes(q)) && (!country || i.country === country) && (!inStock || i.quantity > 0));
+    fillSortSelect('#tv-sort', 'items');
+    const list = sorted('items', items.items).filter(i => (!q || i.itemName.toLowerCase().includes(q)) && (!country || i.country === country) && (!inStock || i.quantity > 0));
     if (list.length === 0) { $('#tv-items').innerHTML = '<div class="empty">No item matches.</div>'; return; }
     const basis = items.profitBasis === 'Bazaar' ? 'bazaar' : 'market';
     const can = items.travelEnabled;
@@ -276,16 +374,20 @@ PAGES.travel = (() => {
         <td class="num">${fmt.money(i.marketPrice)}</td><td class="num">${i.bazaarPrice != null ? fmt.money(i.bazaarPrice) : '–'}</td>
         <td class="num">${profit}</td><td style="white-space:nowrap">${action}</td></tr>`;
     });
+    const th = (key, label, cls, title) => sortTh('items', key, label, cls, title);
+    // phone: stock, cost and profit are on the second row, so they sort through the "Sort by" select in the toolbar
     const head = small
-      ? `<tr><th>Item</th><th>Country</th><th></th></tr>`
-      : `<tr><th>Item</th><th>Country</th><th class="num">Stock</th><th class="num">Cost</th>
-         <th class="num">Market</th><th class="num" title="Lowest bazaar price, when known">Bazaar</th><th class="num">Profit (${basis})</th><th></th></tr>`;
+      ? `<tr>${th('item', 'Item')}${th('country', 'Country')}<th></th></tr>`
+      : `<tr>${th('item', 'Item')}${th('country', 'Country')}${th('stock', 'Stock', 'num')}${th('cost', 'Cost', 'num')}
+         ${th('market', 'Market', 'num')}${th('bazaar', 'Bazaar', 'num', 'Lowest bazaar price, when known')}${th('profit', `Profit (${basis})`, 'num')}<th></th></tr>`;
     $('#tv-items').innerHTML = `<table class="grid${small ? ' stacked' : ''}"><thead>${head}</thead>
       <tbody>${rows.join('')}</tbody></table>
       <div class="hint" style="padding:6px 10px">${list.length} of ${items.items.length} shop items${small ? ` · profit from ${basis} price` : ''}. Bazaar prices show once someone monitors the item.</div>`;
   }
 
   async function onItemsClick(ev) {
+    const h = ev.target.closest('[data-sort]');
+    if (h) { applySort('items', h.dataset.sort.split(':')[1]); return; }
     const b = ev.target.closest('[data-add]');
     if (!b) return;
     const minQty = parseInt($('#tv-minqty').value, 10);
